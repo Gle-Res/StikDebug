@@ -176,6 +176,42 @@
             line-height: 1.8;
         }
 
+        /* 新增：下载按钮样式 */
+        .download-btn-wrapper {
+            display: flex;
+            justify-content: center;
+            margin-top: 8px;
+        }
+
+        .btn {
+            padding: 14px 32px;
+            border-radius: 40px;
+            border: none;
+            font-weight: 600;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: transform 0.2s, background 0.2s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            text-decoration: none;
+            background: var(--button-bg);
+            color: var(--button-text);
+            box-shadow: 0 4px 16px rgba(108, 99, 255, 0.3);
+            width: 100%;
+            max-width: 300px;
+        }
+
+        .btn:hover {
+            background: #5a52e0;
+            transform: translateY(-2px);
+        }
+
+        .btn:active {
+            transform: scale(0.97);
+        }
+
         /* 评论区容器 */
         .comments-section {
             width: 100%;
@@ -231,6 +267,13 @@
                     <source src="https://cdn.mp4tourl.com/video/free/d8163ec3-b39a-4d10-9383-aad5c23ed312.mp4" type="video/mp4">
                     您的浏览器不支持视频播放。
                 </video>
+            </div>
+
+            <!-- 新增：下载 StikDebug 按钮 -->
+            <div class="download-btn-wrapper">
+                <a href="https://github.com/StikDebug/StikDebug/releases" target="_blank" class="btn">
+                    <i class="fab fa-github"></i> 下载 StikDebug
+                </a>
             </div>
         </div>
 
