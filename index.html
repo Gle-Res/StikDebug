@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StikDebug 开启 JIT 教程</title>
+    
+    <!-- 顶部标签页图标 -->
+    <link rel="icon" type="image/png" href="https://gh-proxy.com/https://github.com/StikDebug/StikDebug/blob/main/assets/StikDebug.png?raw=true">
+
+    <!-- 引入 Font Awesome 图标库 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        /* 沿用的博客主题变量 */
+        :root {
+            --bg: #f5f7fa;
+            --surface: rgba(255, 255, 255, 0.6);
+            --text-primary: #1e1e2f;
+            --text-secondary: #5e5e7a;
+            --border-light: rgba(0, 0, 0, 0.08);
+            --card-bg: rgba(255, 255, 255, 0.7);
+            --glass-bg: rgba(255, 255, 255, 0.45);
+            --glass-border: rgba(255, 255, 255, 0.6);
+            --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            --accent: #6c63ff;
+            --accent-gradient: linear-gradient(135deg, #6c63ff, #b16cea);
+            --note-color: #8a8a9e;
+            --button-bg: #6c63ff;
+            --button-text: white;
+        }
+
+        .dark {
+            --bg: #121218;
+            --surface: rgba(30, 30, 40, 0.7);
+            --text-primary: #f0f0f5;
+            --text-secondary: #a0a0b8;
+            --border-light: rgba(255, 255, 255, 0.1);
+            --card-bg: rgba(40, 40, 55, 0.7);
+            --glass-bg: rgba(30, 30, 45, 0.6);
+            --glass-border: rgba(255, 255, 255, 0.15);
+            --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+            --note-color: #9a9ab0;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            transition: background-color 0.3s, border-color 0.3s, color 0.2s;
+        }
+
+        body {
+            font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background: var(--bg);
+            color: var(--text-primary);
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            line-height: 1.6;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 900px;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+            margin-bottom: 40px;
+        }
+
+        /* 顶部液态玻璃横条 */
+        .glass-bar {
+            background: var(--glass-bg);
+            backdrop-filter: blur(16px) saturate(180%);
+            -webkit-backdrop-filter: blur(16px) saturate(180%);
+            border-radius: 60px;
+            border: 1px solid var(--glass-border);
+            box-shadow: var(--glass-shadow);
+            padding: 16px 32px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 16px;
+            position: sticky;
+            top: 20px;
+            z-index: 100;
+        }
+
+        .logo-title {
+            font-family: 'Pacifico', 'Brush Script MT', cursive, 'Comic Sans MS', sans-serif;
+            font-size: 1.8rem;
+            font-weight: 600;
+            background: var(--accent-gradient);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            text-shadow: 0 4px 12px rgba(108, 99, 255, 0.2);
+        }
+
+        .back-home-btn {
+            text-decoration: none;
+            color: var(--text-primary);
+            font-size: 0.95rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            background: var(--surface);
+            border-radius: 40px;
+            border: 1px solid var(--border-light);
+            transition: background 0.2s, transform 0.1s;
+        }
+
+        .back-home-btn:hover {
+            background: var(--border-light);
+            transform: translateY(-2px);
+        }
+
+        /* 教程卡片 */
+        .tutorial-card {
+            background: var(--card-bg);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border-radius: 24px;
+            border: 1px solid var(--border-light);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
+            padding: 28px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .section-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .section-header i {
+            color: var(--accent);
+            font-size: 1.5rem;
+        }
+
+        .video-wrapper {
+            width: 100%;
+            border-radius: 16px;
+            overflow: hidden;
+            background: #000;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+            aspect-ratio: 16 / 9;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .video-wrapper video {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        .description-box {
+            background: var(--surface);
+            border-radius: 16px;
+            padding: 20px;
+            border: 1px solid var(--border-light);
+            font-size: 0.95rem;
+            color: var(--text-secondary);
+            line-height: 1.8;
+        }
+
+        /* 评论区容器 */
+        .comments-section {
+            width: 100%;
+            background: var(--card-bg);
+            backdrop-filter: blur(10px);
+            border-radius: 24px;
+            border: 1px solid var(--border-light);
+            padding: 24px;
+            margin-top: 10px;
+        }
+
+        @media (max-width: 768px) {
+            .glass-bar {
+                flex-direction: column;
+                align-items: stretch;
+                border-radius: 30px;
+                padding: 16px;
+            }
+            .logo-title {
+                text-align: center;
+                font-size: 1.5rem;
+            }
+            .back-home-btn {
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <!-- 顶部横条 -->
+        <header class="glass-bar">
+            <div class="logo-title">StikDebug 开启 JIT 教程</div>
+            <a href="https://gle-res.github.io" class="back-home-btn">
+                <i class="fas fa-arrow-left"></i> 返回首页
+            </a>
+        </header>
+
+        <!-- 教程内容区 -->
+        <div class="tutorial-card">
+            <div class="section-header">
+                <i class="fas fa-bolt"></i>
+                <span>StikDebug 开启 JIT 教程</span>
+            </div>
+            
+            <div class="description-box">
+                StikDebug 是一款用于在 iOS 设备上开启 JIT（即时编译）功能的实用工具。开启 JIT 后，可以大幅提升部分模拟器或应用的运行效率。请观看下方视频教程进行操作。
+            </div>
+
+            <div class="video-wrapper">
+                <video controls preload="metadata">
+                    <source src="https://cdn.mp4tourl.com/video/free/d8163ec3-b39a-4d10-9383-aad5c23ed312.mp4" type="video/mp4">
+                    您的浏览器不支持视频播放。
+                </video>
+            </div>
+        </div>
+
+        <!-- 评论区 -->
+        <div class="comments-section">
+            <h3 style="margin-bottom: 20px; font-size: 1.2rem; display: flex; align-items: center; gap: 8px;">
+                <i class="fab fa-github"></i> 评论区
+            </h3>
+            <!-- giscus 挂载点 -->
+            <div class="giscus"></div>
+        </div>
+    </div>
+
+    <script>
+        // 初始化主题（读取用户之前的主题偏好）
+        function initTheme() {
+            const savedTheme = localStorage.getItem('theme');
+            if (savedTheme === 'dark') {
+                document.documentElement.classList.add('dark');
+            } else if (savedTheme === 'light') {
+                document.documentElement.classList.remove('dark');
+            } else {
+                if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+                    document.documentElement.classList.add('dark');
+                }
+            }
+        }
+        initTheme();
+
+        // 动态加载 giscus 评论区 (已替换为 StikDebug 的配置)
+        (function() {
+            const script = document.createElement('script');
+            script.src = 'https://giscus.app/client.js';
+            script.setAttribute('data-repo', 'Gle-Res/StikDebug');
+            script.setAttribute('data-repo-id', 'R_kgDOWLUMfA');
+            script.setAttribute('data-category', 'Announcements');
+            script.setAttribute('data-category-id', 'DIC_kwDOWLUMfM4DM9Vu');
+            script.setAttribute('data-mapping', 'pathname'); 
+            script.setAttribute('data-strict', '0');
+            script.setAttribute('data-reactions-enabled', '1');
+            script.setAttribute('data-emit-metadata', '0');
+            script.setAttribute('data-input-position', 'bottom');
+            
+            // 自动匹配当前页面的深浅色主题 (替代 preferred_color_scheme，保持与页面按钮同步)
+            const isDark = document.documentElement.classList.contains('dark');
+            script.setAttribute('data-theme', isDark ? 'dark' : 'light');
+            
+            script.setAttribute('data-lang', 'zh-CN');
+            script.setAttribute('crossorigin', 'anonymous');
+            script.async = true;
+            
+            const container = document.querySelector('.giscus');
+            if (container) {
+                container.appendChild(script);
+            }
+        })();
+    </script>
+</body>
+</html>
